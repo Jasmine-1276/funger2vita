@@ -1,0 +1,97 @@
+# Track only application source, Vita build configuration, and first-party tools.
+# The published sources build only for PlayStation Vita. Desktop build files
+# (vcpkg.json, CMakeUserPresets.json, cmake/desktop-dev.cmake, the Windows
+# toolchain and scripts) are local development aids and stay untracked.
+/*
+!/.gitignore
+!/CMakeLists.txt
+!/CMakePresets.json
+!/README.md
+!/LICENSE
+!/LICENSE.*
+!/COPYING
+!/COPYING.*
+!/NOTICE
+!/NOTICE.*
+!/THIRD_PARTY_NOTICES.md
+!/LICENSES/
+!/src/
+!/include/
+!/cmake/
+!/tools/
+
+# Application files only; nested third-party checkouts stay excluded.
+/src/*
+!/src/*.cpp
+/include/*
+!/include/termina/
+/include/termina/*
+!/include/termina/*.hpp
+/cmake/*
+!/cmake/toolchains/
+!/cmake/release-source-smoke.cmake
+/cmake/toolchains/*
+!/cmake/toolchains/vita.cmake
+
+# Tools required to build for Vita or prepare external game assets.
+/tools/*
+!/tools/cmake-bridge.cmd
+!/tools/cmake-wsl.cmd
+!/tools/cmake-wsl.ps1
+!/tools/cmake-wsl.sh
+!/tools/PrepareVitaAssets.cs
+!/tools/build-prepare-vita-assets.cmd
+!/tools/prepare-movies.sh
+!/tools/VITA_ASSETS.md
+!/tools/VIDEO_PLAYBACK.md
+
+# Optional local tests and embedded diagnostic checks.
+tests/
+test/
+src/skill_checks_*.cpp
+Testing/
+
+# Generated builds, dependencies, and third-party repository checkouts.
+build/
+build-*/
+cmake-build-*/
+CMakeFiles/
+CMakeCache.txt
+_deps/
+third_party/
+third-party/
+vendor/
+external/
+deps/
+vitasdk*/
+psp2tooling*/
+psp2-tooling*/
+vcpkg/
+vcpkg_installed/
+
+# External game data, saves, generated media, and local state.
+termina data/
+game-data/
+www/
+img/
+audio/
+movies/
+fonts/
+save/
+saves/
+movie-cache/
+screenshots/
+*.rpgmvp
+*.rpgmvo
+*.rpgmvm
+*.dds
+*.vpk
+*.self
+*.velf
+*.log
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

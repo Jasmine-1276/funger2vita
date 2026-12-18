@@ -1,0 +1,41 @@
+{
+    "version": 3,
+    "configurePresets": [
+        {
+            "name": "vita-test",
+            "displayName": "Vita termina-test (TRMNTEST1)",
+            "generator": "Unix Makefiles",
+            "binaryDir": "${sourceDir}/build-vita-termina-test",
+            "cacheVariables": {
+                "CMAKE_BUILD_TYPE": "Release",
+                "CMAKE_TOOLCHAIN_FILE": "${sourceDir}/cmake/toolchains/vita.cmake",
+                "TERMINA_VITA": "ON",
+                "TERMINA_BUILD_TOOLS": "OFF",
+                "TERMINA_VITA_TITLEID": "TRMNTEST1",
+                "TERMINA_VITA_APP_NAME": "termina-test",
+                "TERMINA_VITA_PACKAGE_NAME": "termina-test",
+                "TERMINA_ENABLE_DEBUG_TOOLS": "ON"
+            }
+        },
+        {
+            "name": "vita-release",
+            "displayName": "Vita funger2vita (replaces TRMN00001)",
+            "generator": "Unix Makefiles",
+            "binaryDir": "${sourceDir}/build-vita-funger2vita",
+            "cacheVariables": {
+                "CMAKE_BUILD_TYPE": "Release",
+                "CMAKE_TOOLCHAIN_FILE": "${sourceDir}/cmake/toolchains/vita.cmake",
+                "TERMINA_VITA": "ON",
+                "TERMINA_BUILD_TOOLS": "OFF",
+                "TERMINA_VITA_TITLEID": "TRMN00001",
+                "TERMINA_VITA_APP_NAME": "funger2vita",
+                "TERMINA_VITA_PACKAGE_NAME": "funger2vita",
+                "TERMINA_ENABLE_DEBUG_TOOLS": "OFF"
+            }
+        }
+    ],
+    "buildPresets": [
+        {"name": "vita-test", "configurePreset": "vita-test", "jobs": 4},
+        {"name": "vita-release", "configurePreset": "vita-release", "jobs": 4}
+    ]
+}
