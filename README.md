@@ -6,8 +6,6 @@ grab prepare-vita-assets.exe from releases, it will ask you to provide the path 
 ## Building from source
 
 Requires Linux or WSL with Git, CMake 3.20+, and [VitaSDK](https://vitasdk.org).
-The `VITASDK` environment variable must point to your VitaSDK installation, as
-set up by the VitaSDK installer.
 
 1. Install the VitaSDK packages the build uses:
 
