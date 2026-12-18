@@ -495,6 +495,7 @@ if(BUILD_TESTING)
     add_test(NAME soul_acquisition_sequence COMMAND termina_scene_fidelity_test "${TERMINA_GAME_ROOT}" --soul-effect)
     add_test(NAME hexen_purchase_regression COMMAND termina_scene_fidelity_test "${TERMINA_GAME_ROOT}" --hexen)
     add_test(NAME footstep_trigger_regression COMMAND termina_scene_fidelity_test "${TERMINA_GAME_ROOT}" --footsteps)
+    add_test(NAME sewer_puzzle_regression COMMAND termina_scene_fidelity_test "${TERMINA_GAME_ROOT}" --sewer-puzzle)
 
     add_executable(termina_battle_renderer_viewport_test
       tests/battle_renderer_viewport_test.cpp
