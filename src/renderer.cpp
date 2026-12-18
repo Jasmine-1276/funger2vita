@@ -560,10 +560,16 @@ struct Renderer::AssetLoader {
         SDL_DestroyTexture(uploadTexture);
         for (auto& entry : decoded) SDL_FreeSurface(entry.surface);
     }
+    std::unordered_map<std::string,unsigned> requestCounts;
     void request(const std::string& key) {
         std::lock_guard<std::mutex> lock(mutex);
         if (outstanding.insert(key).second) {
             requests.push_back(key); ++pending; wake.notify_all();
+            // A key loaded again and again keeps the loading screen up;
+            // report it (std::cerr is not visible on Vita).
+            const unsigned count=++requestCounts[key];
+            if(count==3 || count==10 || count%100==0)
+                writeStartupLog("[asset-rerequest] "+key+" count="+std::to_string(count));
         }
     }
     void run() {
@@ -772,6 +778,32 @@ bool Renderer::loadingAssets() const {
 #endif
 }
 
+void Renderer::logLoadingState(const char* where) {
+#if TERMINA_VITA && TERMINA_HAS_SDL_IMAGE
+    // A loading screen that never clears is otherwise silent on Vita.
+    static Uint32 last=0;
+    if(SDL_GetTicks()-last<5000) return;
+    last=SDL_GetTicks();
+    std::string state=std::string("[loading-state] ")+where+
+        " pending="+std::to_string(assetLoader_?assetLoader_->pending.load():0)+
+        " deferredText="+std::to_string(deferredTextThisFrame_)+
+        " uploadFrame="+std::to_string(assetUploadFrame_)+
+        " battleSession="+std::to_string(battleAssetSession_)+" battlePreparing="+std::to_string(battlePreparing_)+
+        " menuSnapshot="+std::to_string(menuSnapshotNeededThisFrame_);
+    if(assetLoader_) {
+        std::lock_guard<std::mutex> lock(assetLoader_->mutex);
+        state+=" requests="+std::to_string(assetLoader_->requests.size())+
+            " decoded="+std::to_string(assetLoader_->decoded.size())+
+            " upload="+assetLoader_->upload.key+" outstanding:";
+        int shown=0;
+        for(const auto& key:assetLoader_->outstanding){ if(shown++==6) break; state+=" "+key; }
+    }
+    writeStartupLog(state);
+#else
+    (void)where;
+#endif
+}
+
 bool Renderer::imageLoadsPending() const {
 #if TERMINA_VITA && TERMINA_HAS_SDL_IMAGE
     return assetLoader_ && assetLoader_->pending.load()!=0;
@@ -807,8 +839,11 @@ void Renderer::pumpAssetUploads() {
         if (!entry.texture && !decoded.surface) {
             entry.retryableFailure=true;
             entry.retryAfter=SDL_GetTicks()+1000;
+            writeStartupLog("[asset-failure] BC3 upload and fallback failed: "+decoded.key);
         }
     }
+    if (!alreadyCached && !decoded.compressed.w && !decoded.surface && !decoded.residentOnly && !entry.texture)
+        writeStartupLog("[asset-failure] could not decode: "+decoded.key);
     if (decoded.surface) {
         entry.width = decoded.surface->w; entry.height = decoded.surface->h;
         const Uint64 uploadStart = SDL_GetPerformanceCounter();
@@ -834,6 +869,8 @@ void Renderer::pumpAssetUploads() {
             }
             if (!assetLoader_->uploadTexture) {
                 std::cerr << "[Termina image] Texture allocation failed: " << SDL_GetError() << '\n';
+                writeStartupLog("[asset-failure] texture allocation failed: "+decoded.key+" "+
+                    std::to_string(entry.width)+"x"+std::to_string(entry.height)+": "+SDL_GetError());
                 entry.retryableFailure=true;
                 entry.retryAfter=SDL_GetTicks()+1000;
                 assetLoader_->uploadedRows = entry.height;
@@ -1428,7 +1465,14 @@ void Renderer::reserveTextureBytes(std::uint64_t bytes) {
     const std::int64_t needed=static_cast<std::int64_t>(bytes)+reserve;
     if(info.size_user>=needed || cachedTextureBytes_==0) return;
     const auto deficit=static_cast<std::size_t>(needed-info.size_user);
+    const auto before=cachedTextureBytes_;
     trimTextureCache(cachedTextureBytes_>deficit ? cachedTextureBytes_-deficit : 0);
+    static Uint32 lastPressureLog=0;
+    if(SDL_GetTicks()-lastPressureLog>=1000) {
+        lastPressureLog=SDL_GetTicks();
+        writeStartupLog("[texture-pressure] free_user="+std::to_string(info.size_user)+" need="+std::to_string(needed)+
+            " cache "+std::to_string(before)+" -> "+std::to_string(cachedTextureBytes_));
+    }
 #endif
 }
 
@@ -7956,6 +8000,7 @@ bool Renderer::draw(const Game& game, const fs::path& screenshotPath,
         // Spend this frame on the upload rather than also drawing a scene
         // whose assets are incomplete. Keep the last upload frame paused too.
         assetUploadFrame_ = true;
+        logLoadingState("upload-screen");
         // A preview may still be uploading when the menu closes.
         if (inPlace) return true;
         SDL_RenderSetLogicalSize(renderer_, kLogicalWidth, kLogicalHeight);
@@ -8243,6 +8288,7 @@ bool Renderer::draw(const Game& game, const fs::path& screenshotPath,
         drawScreenOverlays(game);
     }
     if (!game.gameOverScreenActive() && loadingAssets() && (pauseLoadPhase_==PauseLoadPhase::None || pauseLoadPhase_==PauseLoadPhase::Ready)) {
+        logLoadingState("scene-screen");
 #if TERMINA_VITA
         if (inPlace) return true;
 #endif

@@ -338,8 +338,12 @@ bool Renderer::drawCachedTextRun(const std::string& text, int x, int y, int scal
             pixel[2] = static_cast<Uint8>(((outline ? 0 : color.b) * a + pixel[2] * inverse + 127) / 255);
             pixel[3] = static_cast<Uint8>(a + (pixel[3] * inverse + 127) / 255);
         };
-        for (std::size_t& position = pending.position; position < text.size();) {
-            if (asyncAssetsEnabled_ && drawStartCounter_ &&
+        // Always rasterize at least one glyph per call: if the scene alone has
+        // already used the frame budget, checking before the first glyph would
+        // defer forever and hold the loading screen (seen on Vita in Map096).
+        bool advanced = false;
+        for (std::size_t& position = pending.position; position < text.size(); advanced = true) {
+            if (advanced && asyncAssetsEnabled_ && drawStartCounter_ &&
                 static_cast<double>(SDL_GetPerformanceCounter() - drawStartCounter_) *
                     1000.0 / SDL_GetPerformanceFrequency() >= 8.0) {
                 pending.pen = pen;

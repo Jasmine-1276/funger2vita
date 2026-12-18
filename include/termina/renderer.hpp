@@ -75,6 +75,7 @@ private:
     void recycleBattleActorTexture(const std::string& key);
     void warmBattleAssets(const Game& game);
     bool imageLoadsPending() const;
+    void logLoadingState(const char* where);
     struct AssetLoader;
     std::unique_ptr<AssetLoader> assetLoader_;
     bool asyncAssetsEnabled_ = false;
